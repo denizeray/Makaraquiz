@@ -11,8 +11,9 @@ const upload=multer({dest:path.join(dir,'uploads'),limits:{fileSize:30*1024*1024
 app.post('/upload', (req,res,next)=>{if(req.query.key!==key)return res.status(403).json({error:'Yetkisiz'});next()},upload.single('file'),(req,res)=>{if(!req.file)return res.status(400).json({error:'Dosya yok'});if(!/^(image|video)\//.test(req.file.mimetype)){fs.unlinkSync(req.file.path);return res.status(400).json({error:'Geçersiz dosya'});}const ext=path.extname(req.file.originalname).replace(/[^.a-zA-Z0-9]/g,'');const target=req.file.path+ext;fs.renameSync(req.file.path,target);res.json({url:'/media/'+path.basename(target)})});
 function list(path,filter){return Object.entries(state).filter(([p,d])=>p.split('/')[0]===path&&(!filter||d[filter.field]===filter.value))}
 function notify(){for(const socket of io.sockets.sockets.values()){for(const p of socket.docs||[])socket.emit('doc',{path:p,data:state[p]??null});for(const x of socket.cols||[])socket.emit('collection',{...x,items:list(x.path,x.filter)});}}
-io.use((socket,next)=>{const a=socket.handshake.auth;if(!a.uid||(!a.key&&a.room.toUpperCase()!==room))return next(new Error('Oda kodu hatalı'));socket.uid=a.uid;socket.host=a.key===key;socket.docs=new Set();socket.cols=[];next()});
+io.use((socket,next)=>{const a=socket.handshake.auth||{};const suppliedRoom=String(a.room||'').toUpperCase();const suppliedKey=String(a.key||'');if(!a.uid||(!suppliedKey&&suppliedRoom!==room)||(suppliedKey&&suppliedKey!==key))return next(new Error('Oda kodu veya yönetici anahtarı hatalı'));socket.uid=a.uid;socket.host=!!suppliedKey&&suppliedKey===key;socket.docs=new Set();socket.cols=[];next()});
 io.on('connection',socket=>{
+ socket.on('whoami',ack=>{if(typeof ack==='function')ack({host:socket.host});});
  socket.on('db',(m,ack)=>{try{
  const {op,path,filter}=m;if(!/^(game\/state|pages\/[\w-]+|ans\/[\w-]+|players\/[\w-]+|buzz\/[\w-]+|players|pages|ans|buzz)$/.test(path))throw Error('Geçersiz yol');
  if(!socket.host&&(path.startsWith('ans')||(path.startsWith('pages/')&&path!=='pages/'+(state['game/state']?.live||'home'))))throw Error('Yetkisiz');

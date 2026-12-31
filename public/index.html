@@ -86,8 +86,7 @@ const localDB={
  collection(path){return {where(field,op,value){return this._sub({field,value})},onSnapshot(cb,err){return this._sub(null).onSnapshot(cb,err)},_sub(filter){return {onSnapshot(cb,err){const fn=m=>{if(m.path===path&&JSON.stringify(m.filter)===JSON.stringify(filter))cb(coll(m.items))};sock.on('collection',fn);rpc('subcol',{path,filter}).then(items=>cb(coll(items))).catch(err||console.error);return ()=>sock.off('collection',fn)}}}}}
 };
 const localAssets={upload:async file=>{const fd=new FormData();fd.append('file',file);const r=await fetch('/upload?key='+encodeURIComponent(hostKey),{method:'POST',body:fd});const j=await r.json();if(!r.ok)throw Error(j.error);return j}};
-const localClaude={use:async name=>{if(!sock.connected)await new Promise((res,rej)=>{sock.once('connect',res);sock.once('connect_error',rej)});if(name==='db')return localDB;if(name==='user')return {id:async()=>localUid,isOwner:async()=>sock.host,canEdit:async()=>sock.host};if(name==='assets')return localAssets;}};
-sock.on('connect',()=>{sock.host=!!hostKey});
+const localClaude={use:async name=>{if(!sock.connected)await new Promise((res,rej)=>{sock.once('connect',res);sock.once('connect_error',rej)});if(name==='db')return localDB;if(name==='user'){const role=await new Promise((resolve,reject)=>{sock.emit('whoami',resolve);setTimeout(()=>reject(Error('Sunucudan kullanıcı rolü alınamadı')),5000)});return {id:async()=>localUid,isOwner:async()=>!!role.host,canEdit:async()=>!!role.host};}if(name==='assets')return localAssets;}};
 </script>
 <script>
 (()=>{
@@ -220,7 +219,7 @@ function sidebar(){
 function render(){
   if(!ready)return;
   if(editing)return;
-  if(!db||!uid){app.innerHTML='<div class="card" style="margin:20px"><b>Giriş gerekli.</b><p class="mut">Oyunu açmak için bağlantıyı claude.ai hesabınla ya da davetli misafir olarak açmalısın.</p></div>';bz.style.display='none';return}
+  if(!db||!uid){app.innerHTML='<div class="card" style="margin:20px"><b>Sunucuya bağlanılamadı.</b><p class="mut">Bağlantıyı kontrol et. Oyuncular oda koduyla, yönetici ise kendisine verilen özel bağlantıyla girmeli.</p><p class="mut">Hata ayrıntısı için sayfanın altındaki kırmızı uyarıyı kontrol et.</p></div>';bz.style.display='none';return}
   const ae=document.activeElement,aid=ae&&ae.id,av=ae&&ae.value,same=rsel===sel&&rcur===cur;
   let h='';
   if(isHost&&!pv){
@@ -572,7 +571,7 @@ async function start(){
         db.collection('ans').onSnapshot(q=>{if(drag)return;const m={};q.docs.forEach(d=>m[d.id]=cl(d.data()));ans=m},console.error);
       }
     }else{ready=true;render()}
-  }catch(e){console.error(e);ready=true;render()}
+  }catch(e){console.error(e);showErr(e&&e.message?e.message:'Sunucu bağlantısı kurulamadı');ready=true;render()}
   clearTimeout(t);
 }
 start();
