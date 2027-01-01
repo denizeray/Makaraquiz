@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T17:27:00.115Z",
+  "updatedAt": "2027-01-01T17:27:24.319Z",
   "pages": {
     "home": {
       "name": "Ana sayfa (tablo)",
@@ -2712,7 +2712,7 @@
           "fg": "#fff",
           "fs": 26,
           "fl": 1,
-          "op": true
+          "op": 0
         },
         {
           "id": "4839mh",
@@ -2740,7 +2740,7 @@
           "fg": "#fff",
           "fs": 26,
           "fl": 1,
-          "op": true
+          "op": 0
         },
         {
           "id": "hgjb8g",
@@ -2769,8 +2769,7 @@
           "fs": 18,
           "go": "home"
         }
-      ],
-      "mig3": 1
+      ]
     },
     "b2": {
       "name": "Biletmatik: Hunter x Hunter",
@@ -3157,7 +3156,7 @@
           "fg": "#fff",
           "fs": 26,
           "fl": 1,
-          "op": 0
+          "op": false
         },
         {
           "id": "26weiq",
@@ -3214,7 +3213,8 @@
           "fs": 18,
           "go": "home"
         }
-      ]
+      ],
+      "mig3": 1
     },
     "bpick": {
       "name": "Biletmatik: kart seç",
