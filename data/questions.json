@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T17:35:05.084Z",
+  "updatedAt": "2027-01-01T17:35:28.660Z",
   "pages": {
     "home": {
       "name": "Ana sayfa (tablo)",
@@ -15,7 +15,7 @@
           "y": 0,
           "w": 165,
           "h": 68,
-          "tx": "Kategori 1",
+          "tx": "How to freecrop in photoshop",
           "bg": "#fbe3a6",
           "fg": "#222",
           "fs": 20,
