@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T17:34:52.601Z",
+  "updatedAt": "2027-01-01T17:35:05.084Z",
   "pages": {
     "home": {
       "name": "Ana sayfa (tablo)",
@@ -1358,8 +1358,8 @@
           "t": "txt",
           "x": 40,
           "y": 100,
-          "w": 920,
-          "h": 330,
+          "w": 754,
+          "h": 252,
           "tx": "Soruyu buraya yaz (Düzenle)",
           "bg": "",
           "fg": "#fff",
