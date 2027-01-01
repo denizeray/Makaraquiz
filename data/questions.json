@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T17:26:39.505Z",
+  "updatedAt": "2027-01-01T17:26:57.866Z",
   "pages": {
     "home": {
       "name": "Ana sayfa (tablo)",
@@ -2712,7 +2712,7 @@
           "fg": "#fff",
           "fs": 26,
           "fl": 1,
-          "op": 0
+          "op": true
         },
         {
           "id": "4839mh",
@@ -2769,7 +2769,8 @@
           "fs": 18,
           "go": "home"
         }
-      ]
+      ],
+      "mig3": 1
     },
     "b2": {
       "name": "Biletmatik: Hunter x Hunter",
