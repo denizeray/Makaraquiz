@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T17:35:33.896Z",
+  "updatedAt": "2027-01-01T17:35:34.998Z",
   "pages": {
     "home": {
       "name": "Ana sayfa (tablo)",
@@ -19,7 +19,7 @@
           "bg": "#fbe3a6",
           "fg": "#222",
           "fs": 20,
-          "u": 1,
+          "u": 0,
           "hc": 0
         },
         {
