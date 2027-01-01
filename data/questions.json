@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T17:26:57.866Z",
+  "updatedAt": "2027-01-01T17:27:00.115Z",
   "pages": {
     "home": {
       "name": "Ana sayfa (tablo)",
@@ -2740,7 +2740,7 @@
           "fg": "#fff",
           "fs": 26,
           "fl": 1,
-          "op": 0
+          "op": true
         },
         {
           "id": "hgjb8g",
