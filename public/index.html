@@ -63,7 +63,7 @@ label{font-size:12px;color:var(--mute);display:block;margin-top:6px}
 .nm .card{width:min(380px,100%)}
 #bz{position:fixed;left:0;top:0;width:128px;height:128px;border-radius:50%;z-index:50;display:none;align-items:center;justify-content:center;text-align:center;font-weight:900;font-size:17px;line-height:1.1;color:#fff;background:#6b7088;border:6px solid rgba(255,255,255,.55);box-shadow:0 8px 0 rgba(0,0,0,.28),0 10px 24px rgba(0,0,0,.35);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;padding:8px}
 #bz.live{background:var(--acc);animation:pu 1.2s infinite}#bz.turn{background:var(--ok)}#bz.q{background:#e08a00}#bz.out{background:var(--bad)}
-@keyframes pu{50%{transform:scale(1.07)}}
+@keyframes pu{50%{box-shadow:0 8px 0 rgba(0,0,0,.28),0 10px 32px rgba(232,68,31,.75)}}
 </style>
 </head>
 <body>
@@ -71,6 +71,9 @@ label{font-size:12px;color:var(--mute);display:block;margin-top:6px}
 <div id="bz"></div>
 <div id="err"></div>
 <input type="file" id="fi" accept="image/*,video/*" hidden>
+<input type="file" id="musicFile" accept="audio/*" hidden>
+<audio id="bgMusic" preload="auto" loop></audio>
+<canvas id="confetti" style="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:100;display:none"></canvas>
 
 <script src="/socket.io/socket.io.js"></script>
 <script>
@@ -95,11 +98,13 @@ const cl=x=>JSON.parse(JSON.stringify(x)),id8=()=>Math.random().toString(36).sli
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let db,user,uid,assets=null,isHost=false,ready=false,myName='';
 const PAL=['#b3121b','#7a4a8a','#e8808a','#e2b92a','#1f8a70','#2a6fdb','#d9772b','#6b6b6b'];
-const DEF={live:'home',reveal:null,round:0,open:false,locked:[],turn:null,need:6,max:7,pl:[{n:'BEDİR',m:0,w:0,c:PAL[0]},{n:'BARIŞ',m:0,w:0,c:PAL[1]},{n:'EMRE',m:0,w:0,c:PAL[2]},{n:'EFE',m:0,w:0,c:PAL[3]}]};
+const DEF={live:'home',reveal:null,round:0,open:false,locked:[],turn:null,need:6,max:7,musicOn:false,musicUrl:'',musicVol:0.45,confettiAt:0,pl:[{n:'BEDİR',m:0,w:0,c:PAL[0]},{n:'BARIŞ',m:0,w:0,c:PAL[1]},{n:'EMRE',m:0,w:0,c:PAL[2]},{n:'EFE',m:0,w:0,c:PAL[3]}]};
 let S=cl(DEF),pages={},ans={},players={},order=[],unB=null,unP=null,lastFirst=null;
+let savedBuzzPos=null;try{savedBuzzPos=JSON.parse(localStorage.getItem('makaraBuzzPos')||'null')}catch(e){}
 let pv=false,rmArm=-1,bArm='',seq=0,editing=null,hist=[],redoS=[],clip=null,nt=0,rsel=null,rcur='',cur='home',mode='use',layer='q',sel=null,sync=true,amt=100,drag=null,pend='new',seeded=false,k=1,delArm=false,zArm=false,pos=null,bd=null;
 const wq={};
 const showErr=m=>{const x=document.getElementById('err');if(x){x.style.display='block';x.textContent='Hata: '+m}};
+sock.on('storage-error',m=>{if(hostKey)showErr('GitHub kayıt hatası: '+(m&&m.message||'Bilinmeyen hata'))});
 window.addEventListener('error',e=>showErr(e.message));window.addEventListener('unhandledrejection',e=>showErr(e.reason&&e.reason.message||e.reason));
 const clean=o=>JSON.parse(JSON.stringify(o));
 const w=(p,d)=>{wq[p]=(wq[p]||Promise.resolve()).then(()=>db.doc(p).set(d)).catch(e=>{console.error(e);showErr('Kaydedilemedi ('+p+'): '+((e&&(e.code||'')+' '+(e.message||''))||e))})};
@@ -113,6 +118,9 @@ const resp=()=>S.turn&&order.includes(S.turn)&&!S.locked.includes(S.turn)?S.turn
 const nm=i=>(players[i]&&players[i].name)||'Oyuncu';
 const sorted=()=>Object.values(pages).sort((a,b)=>(a.o||0)-(b.o||0));
 const beep=()=>{try{const C=window.AudioContext||window.webkitAudioContext,c=new C(),o=c.createOscillator(),g=c.createGain();o.connect(g);g.connect(c.destination);o.frequency.value=880;g.gain.value=.15;o.start();o.stop(c.currentTime+.25)}catch(e){}};
+const musicEl=document.getElementById('bgMusic');let confettiSeen=0,confettiFrame=0;
+function syncMedia(){if(!musicEl)return;const url=S.musicUrl||'';if(url&&musicEl.getAttribute('src')!==url){musicEl.src=url;musicEl.load()}musicEl.volume=Math.max(0,Math.min(1,Number(S.musicVol==null?0.45:S.musicVol)));if(S.musicOn&&url){const p=musicEl.play();if(p&&p.catch)p.catch(()=>{})}else musicEl.pause();if(S.confettiAt&&S.confettiAt!==confettiSeen){confettiSeen=S.confettiAt;launchConfetti()}}
+function launchConfetti(){const canvas=document.getElementById('confetti');if(!canvas)return;const ctx=canvas.getContext('2d');canvas.width=innerWidth*devicePixelRatio;canvas.height=innerHeight*devicePixelRatio;canvas.style.display='block';let bits=Array.from({length:180},()=>({x:Math.random()*canvas.width,y:-Math.random()*canvas.height*.4,vx:(Math.random()-.5)*5,vy:2+Math.random()*5,r:3+Math.random()*5,a:Math.random()*6.28}));const start=performance.now();cancelAnimationFrame(confettiFrame);function draw(now){ctx.clearRect(0,0,canvas.width,canvas.height);bits.forEach(b=>{b.x+=b.vx;b.y+=b.vy;b.a+=.08;ctx.save();ctx.translate(b.x,b.y);ctx.rotate(b.a);ctx.fillStyle=['#ff4757','#ffa502','#2ed573','#1e90ff','#eccc68','#a55eea'][Math.floor((b.x+b.y)%6)];ctx.fillRect(-b.r,-b.r/2,b.r*2,b.r);ctx.restore()});if(now-start<3500)confettiFrame=requestAnimationFrame(draw);else{canvas.style.display='none';ctx.clearRect(0,0,canvas.width,canvas.height)}}confettiFrame=requestAnimationFrame(draw)}
 
 /* ---------- elemanlar ---------- */
 const box=(x,y,w_,h,tx,o)=>Object.assign({id:id8(),t:'box',x,y,w:w_,h,tx,bg:'#143a6e',fg:'#ffffff',fs:22},o||{});
@@ -186,6 +194,11 @@ function usePanel(){
   const lp=pages[S.live],P=pages[cur];
   let h=`<div class="ban ${S.live===cur?'s':'n'}">Oyuncular: ${esc(lp?lp.name:'?')}${S.live===cur?' (burası)':''}</div>`;
   h+=`<div class="card"><h3>Yayın</h3><div class="row"><button data-a="pub" ${S.live===cur?'disabled':''}>Bu sayfayı yayınla</button><button data-a="tolive" ${S.live===cur?'disabled':''}>Yayına git</button></div></div>`;
+  h+=`<div class="card"><h3>Müzik ve efektler</h3>
+  <div class="row"><button data-a="musicUpload">♫ Müzik yükle / değiştir</button><button data-a="musicToggle" class="${S.musicOn?'ok':''}">${S.musicOn?'♫ Müziği kapat':'♫ Müziği aç'}</button></div>
+  <div class="mut">${S.musicUrl?'Müzik dosyası hazır.':'Henüz müzik yüklenmedi.'} Ses seviyesi</div>
+  <input id="musicVol" type="range" min="0" max="100" value="${Math.round((S.musicVol==null?0.45:S.musicVol)*100)}">
+  <div class="row"><button class="p" data-a="confetti">🎉 KONFETİ PATLAT</button></div></div>`;
   h+=`<div class="card"><h3>Soru & buzzer</h3><div class="row"><button class="p" data-a="rev" ${S.live!==cur?'disabled':''}>${S.reveal&&S.reveal.pid===cur?'Cevabı gizle':'Cevabı göster'}</button></div>
   <div class="row"><button data-a="tog">${S.open?'🔒 Kapat':'🔓 Aç'}</button><button data-a="rb">↻ Sıfırla</button><button data-a="skip">Sıradakine geç</button></div></div>`;
   h+=`<div class="card"><h3>Pano</h3><div class="row"><button class="ok" data-a="solved">✔ Çözüldü: kutuyu kaldır → panoya dön</button></div><div class="row"><button data-a="unsolve">Tüm kutuları geri aç</button></div><p class="mut">İpucu: panoda bir kutuya <b>Shift+tık</b> yaparsan kutu çözüldü olarak işaretlenir. Tekrar Shift+tık geri açar.</p></div>`;
@@ -243,9 +256,9 @@ function bzUpdate(){
   let c='',t='BEKLE';const o=order.indexOf(uid);
   if(!S.open)t='KAPALI';else if(S.locked.includes(uid)){c='out';t='HAKKIN YANDI'}else if(resp()===uid){c='turn';t='SIRA SENDE!'}else if(o>=0){c='q';t=(o+1)+'. SIRADASIN'}else{c='live';t='BAS!'}
   bz.className=c;bz.textContent=t;
-  if(!pos)pos={x:Math.max(8,innerWidth-150),y:Math.max(8,innerHeight-170)};place();
+  if(!pos)pos=(savedBuzzPos&&Number.isFinite(savedBuzzPos.x)&&Number.isFinite(savedBuzzPos.y))?savedBuzzPos:{x:Math.max(8,innerWidth-150),y:Math.max(8,innerHeight-170)};place();
 }
-function place(){pos.x=Math.min(Math.max(0,pos.x),innerWidth-128);pos.y=Math.min(Math.max(0,pos.y),innerHeight-128);bz.style.transform=`translate(${pos.x}px,${pos.y}px)`}
+function place(){pos.x=Math.min(Math.max(0,pos.x),Math.max(0,innerWidth-128));pos.y=Math.min(Math.max(0,pos.y),Math.max(0,innerHeight-128));bz.style.transform=`translate(${pos.x}px,${pos.y}px)`;try{localStorage.setItem('makaraBuzzPos',JSON.stringify(pos))}catch(e){}}
 bz.addEventListener('pointerdown',e=>{bd={sx:e.clientX,sy:e.clientY,px:pos.x,py:pos.y,m:false};try{bz.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()});
 bz.addEventListener('pointermove',e=>{if(!bd)return;const dx=e.clientX-bd.sx,dy=e.clientY-bd.sy;if(Math.abs(dx)+Math.abs(dy)>8)bd.m=true;if(bd.m){pos.x=bd.px+dx;pos.y=bd.py+dy;place()}});
 bz.addEventListener('pointerup',()=>{if(bd&&!bd.m)press();bd=null});
@@ -332,6 +345,9 @@ function act(a,b){
   else if(a==='mode'){mode=d.m;layer='q';sel=null;editing=null;render()}
   else if(a==='sync'){sync=!sync;render()}
   else if(a==='pub'){goLive(cur)}
+  else if(a==='musicUpload')$('#musicFile').click();
+  else if(a==='musicToggle'){if(!S.musicUrl){showErr('Önce bir müzik dosyası yükle.');return}saveS({musicOn:!S.musicOn})}
+  else if(a==='confetti')saveS({confettiAt:Date.now()});
   else if(a==='tolive'){cur=S.live;render()}
   else if(a==='rev'){saveS({reveal:S.reveal&&S.reveal.pid===cur?null:{pid:cur,els:(ans[cur]||{}).els||[]}})}
   else if(a==='tog')saveS({open:!S.open});
@@ -367,7 +383,9 @@ function act(a,b){
   else if(a==='dp'){const P=pages[cur],id='p'+id8();pages[id]=Object.assign(cl(P),{id,name:P.name+' (kopya)',o:Date.now()});savePage(id);if(ans[cur]){ans[id]=cl(ans[cur]);saveAns(id)}cur=id;sel=null;render()}
   else if(a==='rp'){if(!delArm){delArm=true;render();return}delArm=false;const id=cur;cur='home';delete pages[id];delete ans[id];db.doc('pages/'+id).delete().catch(()=>{});db.doc('ans/'+id).delete().catch(()=>{});render()}
 }
-app.addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,b);if(b&&!['rp','zero'].includes(b.dataset.a)){delArm=false;zArm=false}if(b&&b.dataset.a!=='rmp')rmArm=-1;if(b&&!['rmcat','rmbil'].includes(b.dataset.a))bArm='';});
+app.addEventListener('click',e=>{if(S.musicOn)syncMedia();const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a,b);if(b&&!['rp','zero'].includes(b.dataset.a)){delArm=false;zArm=false}if(b&&b.dataset.a!=='rmp')rmArm=-1;if(b&&!['rmcat','rmbil'].includes(b.dataset.a))bArm='';});
+$('#musicFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f||!assets)return;try{const r=await assets.upload(f);saveS({musicUrl:r.url,musicOn:true})}catch(x){showErr(x.message)}});
+app.addEventListener('input',e=>{if(e.target&&e.target.id==='musicVol'&&isHost){const v=Math.max(0,Math.min(1,(+e.target.value||0)/100));S.musicVol=v;musicEl.volume=v;w('game/state',S)}});
 $('#fi').addEventListener('change',async e=>{
   const f=e.target.files[0];e.target.value='';if(!f||!assets)return;
   try{
@@ -560,7 +578,7 @@ async function start(){
       if(isHost)assets=await localClaude.use('assets');
       db.doc('game/state').onSnapshot(s=>{
         if(!s.exists){ready=true;render();return}
-        const prev=S.round,pl=S.live;S=Object.assign(cl(DEF),s.data());S.locked=S.locked||[];
+        const prev=S.round,pl=S.live;S=Object.assign(cl(DEF),s.data());S.locked=S.locked||[];syncMedia();
         if(S.round!==prev||!unB)subBuzz();
         if(!isHost&&(S.live!==pl||!unP))subPage(S.live);
         ready=true;render();
