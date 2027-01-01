@@ -104,7 +104,6 @@ let savedBuzzPos=null;try{savedBuzzPos=JSON.parse(localStorage.getItem('makaraBu
 let pv=false,rmArm=-1,bArm='',seq=0,editing=null,hist=[],redoS=[],clip=null,nt=0,rsel=null,rcur='',cur='home',mode='use',layer='q',sel=null,sync=true,amt=100,drag=null,pend='new',seeded=false,k=1,delArm=false,zArm=false,pos=null,bd=null;
 const wq={};
 const showErr=m=>{const x=document.getElementById('err');if(x){x.style.display='block';x.textContent='Hata: '+m}};
-sock.on('storage-error',m=>{if(hostKey)showErr('GitHub kayıt hatası: '+(m&&m.message||'Bilinmeyen hata'))});
 window.addEventListener('error',e=>showErr(e.message));window.addEventListener('unhandledrejection',e=>showErr(e.reason&&e.reason.message||e.reason));
 const clean=o=>JSON.parse(JSON.stringify(o));
 const w=(p,d)=>{wq[p]=(wq[p]||Promise.resolve()).then(()=>db.doc(p).set(d)).catch(e=>{console.error(e);showErr('Kaydedilemedi ('+p+'): '+((e&&(e.code||'')+' '+(e.message||''))||e))})};
